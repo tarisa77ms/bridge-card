@@ -1,0 +1,855 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Bridge Pocket - Complete App</title>
+    <link href="https://fonts.googleapis.com/icon?family=Material+Icons+Outlined" rel="stylesheet">
+    <style>
+        /* ================= RESET & VARIABEL ================= */
+        :root {
+            --primary: #00897B;
+            --primary-dark: #00695C;
+            --primary-light: #e0f2f1;
+            --bg: #f5f6f8;
+            --text-dark: #333;
+            --text-light: #888;
+            --border: #e0e0e0;
+            --red: #d32f2f;
+        }
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+        body { background-color: #222; display: flex; justify-content: center; align-items: center; height: 100vh; overflow: hidden; }
+        
+        /* Container HP */
+        .app-container { width: 100%; max-width: 400px; background: var(--bg); height: 100vh; max-height: 850px; position: relative; overflow: hidden; display: flex; flex-direction: column; box-shadow: 0 0 20px rgba(0,0,0,0.5); }
+
+        /* ================= LOGIKA SCREEN ================= */
+        .screen { display: none; flex-direction: column; height: 100%; width: 100%; position: absolute; top: 0; left: 0; z-index: 1; background: var(--bg);}
+        .screen.active { display: flex; z-index: 10; animation: fadeIn 0.2s ease-in-out; }
+        @keyframes fadeIn { from { opacity: 0.8; transform: translateY(5px); } to { opacity: 1; transform: translateY(0); } }
+
+        /* ================= HEADER ================= */
+        .app-header { background: var(--primary); color: white; padding: 20px; border-bottom-left-radius: 25px; border-bottom-right-radius: 25px; flex-shrink: 0; z-index: 5; }
+        .header-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px; }
+        .header-top h1 { font-size: 18px; font-weight: 500; }
+        .header-icons span { margin-left: 15px; cursor: pointer; }
+        
+        .header-back { display: flex; align-items: center; justify-content: space-between; margin-bottom: 0; }
+        .header-back span.material-icons-outlined { cursor: pointer; padding: 5px; }
+        
+        .tab-menu { display: flex; margin-top: 15px; border-bottom: 1px solid rgba(255,255,255,0.3); overflow-x: auto; white-space: nowrap;}
+        .tab-menu::-webkit-scrollbar { display: none; }
+        .tab { flex: 1; text-align: center; padding-bottom: 10px; font-size: 13px; font-weight: 500; opacity: 0.6; cursor: pointer; padding-right: 15px;}
+        .tab.active { opacity: 1; border-bottom: 3px solid white; }
+
+        /* Header Khusus (Chats & Discover) */
+        .header-flat { border-radius: 0 !important; padding: 15px 20px !important; }
+        .search-header-input { background: transparent; border: none; outline: none; color: white; font-size: 16px; flex: 1; margin-left: 10px; }
+        .search-header-input::placeholder { color: rgba(255,255,255,0.7); }
+
+        /* ================= MAIN CONTENT ================= */
+        .content { flex: 1; overflow-y: auto; padding: 20px 15px; padding-bottom: 90px; }
+        .content.no-pad { padding: 0 0 90px 0; }
+        .bg-white { background: white; }
+        
+        /* ================= HOME SCREEN ================= */
+        .quick-menu { display: flex; justify-content: space-between; gap: 10px; margin-bottom: 20px; margin-top: -10px; }
+        .menu-item { background: white; flex: 1; padding: 15px 10px; border-radius: 12px; text-align: center; box-shadow: 0 4px 12px rgba(0,0,0,0.08); cursor: pointer; }
+        .icon-box { background: var(--primary-light); color: var(--primary); width: 40px; height: 40px; border-radius: 8px; display: flex; justify-content: center; align-items: center; margin: 0 auto 10px auto; }
+        .menu-item p { font-size: 12px; font-weight: 600; color: var(--text-dark); }
+        
+        .post-input { display: flex; align-items: center; gap: 10px; margin-bottom: 15px; background: white; padding: 10px; border-radius: 25px; box-shadow: 0 2px 8px rgba(0,0,0,0.05); }
+        .avatar { width: 35px; height: 35px; border-radius: 50%; background: var(--primary); color: white; display: flex; justify-content: center; align-items: center; flex-shrink: 0; background-size: cover;}
+        .post-input input { flex: 1; border: none; outline: none; font-size: 14px; }
+        
+        .post-actions { display: flex; justify-content: space-between; padding: 0 10px 15px 10px; border-bottom: 1px solid #eee; margin-bottom: 15px; }
+        .action-btn { font-size: 12px; font-weight: 600; color: #555; display: flex; align-items: center; gap: 5px; cursor: pointer; }
+        .action-btn .material-icons-outlined { font-size: 18px; }
+        
+        .feed-post { background: white; border-radius: 12px; overflow: hidden; box-shadow: 0 2px 8px rgba(0,0,0,0.05); margin-bottom: 15px;}
+        .post-header { display: flex; justify-content: space-between; align-items: center; padding: 12px; }
+        .user-info { display: flex; align-items: center; gap: 10px; }
+        .user-info h3 { font-size: 14px; }
+        .user-info p { font-size: 12px; color: var(--text-light); }
+        .post-image img { width: 100%; height: 200px; object-fit: cover; }
+
+        /* ================= TOURNAMENT SCREEN ================= */
+        .filter-chips { display: flex; gap: 10px; margin-bottom: 15px; overflow-x: auto; padding-bottom: 5px; }
+        .filter-chips::-webkit-scrollbar { display: none; }
+        .chip { padding: 6px 16px; border-radius: 20px; border: 1px solid #ccc; font-size: 13px; color: #555; background: white; cursor: pointer; white-space: nowrap; }
+        .chip.active { background: var(--primary); color: white; border-color: var(--primary); }
+        
+        .search-bar { display: flex; align-items: center; background: white; padding: 12px 15px; border-radius: 20px; margin-bottom: 15px; box-shadow: 0 2px 5px rgba(0,0,0,0.05);}
+        .search-bar input { border: none; outline: none; margin-left: 10px; flex: 1; font-size: 14px; }
+        
+        .tournament-card { display: flex; justify-content: space-between; background: white; padding: 15px; border-radius: 10px; margin-bottom: 10px; box-shadow: 0 2px 8px rgba(0,0,0,0.05); cursor: pointer;}
+        .card-content h3 { font-size: 14px; margin-bottom: 5px; font-weight: 700; }
+        .card-content p { font-size: 12px; color: #666; margin-bottom: 3px; }
+        .card-content .time { font-size: 11px; color: #999; margin-top: 5px;}
+        .card-badges { display: flex; flex-direction: column; gap: 5px; align-items: flex-end; }
+        .badge { font-size: 10px; padding: 3px 8px; border-radius: 4px; font-weight: bold; white-space: nowrap; }
+        .badge.province { background: var(--primary); color: white; }
+        .badge.national { background: #b71c1c; color: white; }
+        .badge.local { background: #8D6E63; color: white; }
+        .badge.round { background: #333; color: white; }
+
+        .fab { position: absolute; bottom: 85px; right: 20px; background: var(--primary); color: white; width: 55px; height: 55px; border-radius: 50%; display: flex; justify-content: center; align-items: center; box-shadow: 0 4px 12px rgba(0,0,0,0.3); cursor: pointer; z-index: 50; }
+        
+        /* ================= DETAIL & TABLES ================= */
+        .detail-info-card { display: flex; gap: 10px; margin-bottom: 20px; margin-top: 10px;}
+        .info-text { flex: 1; background: white; border-radius: 12px; padding: 15px; box-shadow: 0 2px 8px rgba(0,0,0,0.05); }
+        .info-text p { font-size: 13px; margin-bottom: 8px; color: #333; display: flex; justify-content: space-between;}
+        .info-stats { display: flex; flex-direction: column; gap: 10px; }
+        .stat-box { background: white; border-radius: 12px; padding: 10px 15px; text-align: center; box-shadow: 0 2px 8px rgba(0,0,0,0.05); min-width: 75px;}
+        .stat-box h2 { color: #000; font-size: 22px; margin-bottom: 2px;}
+        .stat-box p { font-size: 11px; color: #666; }
+        .grid-buttons { display: flex; flex-direction: column; gap: 10px; }
+        .grid-btn { background: #e0e0e0; border: none; padding: 14px; border-radius: 8px; font-size: 14px; font-weight: 500; color: #333; cursor: pointer; text-align: center; }
+
+        .table-scroll { overflow-x: auto; background: white; border-radius: 10px; box-shadow: 0 2px 8px rgba(0,0,0,0.05); margin-top: 10px;}
+        table { width: 100%; border-collapse: collapse; text-align: left; min-width: 450px; }
+        th { background: #f5f5f5; padding: 12px 10px; font-size: 12px; color: #555; font-weight: 600; white-space: nowrap;}
+        td { padding: 12px 10px; border-bottom: 1px solid #eee; font-size: 13px; color: #333; white-space: nowrap;}
+        .highlight { background: var(--primary); color: white; font-weight: bold; border-radius: 6px; text-align: center; padding: 5px 10px; display: inline-block; min-width: 30px;}
+        .score-bg { background: #e0e0e0; padding: 5px 10px; border-radius: 4px; display: inline-block;}
+        .rank-vp { color: var(--primary); font-weight: bold; }
+        .rank-quo { color: #888; }
+
+        /* ================= LIST ITEMS & FORMS ================= */
+        .list-item { display: flex; align-items: center; justify-content: space-between; background: white; padding: 15px; border-bottom: 1px solid #eee; }
+        .list-item-left { display: flex; align-items: center; gap: 15px; }
+        .circle-num { width: 40px; height: 40px; border-radius: 50%; background: var(--primary); color: white; display: flex; justify-content: center; align-items: center; font-weight: bold; font-size: 16px; flex-shrink: 0;}
+        .list-item-text h4 { font-size: 14px; color: #333; margin-bottom: 3px;}
+        .list-item-text p { font-size: 12px; color: #888;}
+        .status-badge { background: var(--primary); color: white; padding: 4px 10px; border-radius: 12px; font-size: 11px; font-weight: bold;}
+
+        .form-group { margin-bottom: 25px; }
+        .form-group label { font-size: 13px; color: #888; display: block; margin-bottom: 5px; }
+        .form-group input, .form-group select { width: 100%; border: none; border-bottom: 1px solid #999; padding: 8px 0; font-size: 16px; outline: none; background: transparent; color: #333;}
+        .input-icon-wrapper { position: relative; display: flex; align-items: center; }
+        .input-icon-wrapper .material-icons-outlined { position: absolute; right: 0; color: #666; pointer-events: none; font-size: 20px; }
+        .fixed-bottom-btn { position: absolute; bottom: 60px; left: 0; width: 100%; z-index: 90; }
+        .btn-submit-fixed { width: 100%; background: var(--primary); color: white; border: none; padding: 16px; font-size: 14px; font-weight: 600; cursor: pointer; text-align: center; display: block; }
+
+        .setting-item { display: flex; justify-content: space-between; align-items: center; padding: 15px 0; border-bottom: 1px solid #eee; cursor: pointer; }
+        .setting-text h4 { font-size: 14px; color: #333; margin-bottom: 4px; }
+        .setting-text p { font-size: 12px; color: #888; }
+        .switch { position: relative; display: inline-block; width: 44px; height: 24px; flex-shrink:0; }
+        .switch input { opacity: 0; width: 0; height: 0; }
+        .slider { position: absolute; cursor: pointer; top: 0; left: 0; right: 0; bottom: 0; background-color: #ccc; border-radius: 24px; transition: .4s; }
+        .slider:before { position: absolute; content: ""; height: 18px; width: 18px; left: 3px; bottom: 3px; background-color: white; border-radius: 50%; transition: .4s; }
+        input:checked + .slider { background-color: var(--primary); }
+        input:checked + .slider:before { transform: translateX(20px); }
+
+        /* ================= MODALS ================= */
+        .modal-overlay { display: none; position: absolute; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.5); z-index: 999; }
+        .modal { display: none; position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); width: 90%; max-width: 350px; background: white; border-radius: 10px; padding: 20px; z-index: 1000; box-shadow: 0 4px 20px rgba(0,0,0,0.2); }
+        .modal.active, .modal-overlay.active { display: block; animation: fadeIn 0.2s; }
+        .modal-title { font-size: 16px; font-weight: 600; margin-bottom: 15px; color: #333; }
+        .modal-btn { width: 100%; background: var(--primary); color: white; border: none; padding: 12px; font-size: 13px; font-weight: bold; border-radius: 6px; cursor: pointer; margin-top: 15px; }
+        .modal-btn-outline { width: 100%; background: white; color: var(--primary); border: 2px solid var(--primary); padding: 10px; font-size: 13px; font-weight: bold; border-radius: 6px; cursor: pointer; margin-top: 10px;}
+        
+        .dialog-modal { padding: 24px; text-align: left; }
+        .dialog-title { font-size: 18px; font-weight: 500; margin-bottom: 12px; color: #000; }
+        .dialog-text { font-size: 14px; color: #333; margin-bottom: 24px; line-height: 1.4; }
+        .dialog-actions { display: flex; justify-content: flex-end; gap: 15px; }
+        .dialog-btn { background: transparent; border: none; font-size: 14px; font-weight: 600; cursor: pointer; text-transform: uppercase; padding: 5px; }
+        .dialog-btn.cancel { color: var(--primary); }
+        .dialog-btn.confirm { color: var(--primary); }
+
+        .pair-counter { display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px; }
+        .counter-btn { background: var(--primary); color: white; border: none; width: 30px; height: 30px; border-radius: 50%; font-size: 20px; display: flex; justify-content: center; align-items: center; cursor: pointer;}
+        .counter-val { font-size: 18px; font-weight: bold; }
+
+        /* ================= FITUR: CONVENTION ================= */
+        .conv-empty-state { display: flex; flex-direction: column; align-items: center; justify-content: center; height: 100%; text-align: center; padding: 0 30px; color: #888; font-size: 14px; line-height: 1.5; }
+        .conv-modal-input { width: 100%; border: none; border-bottom: 1px solid #999; padding: 10px 0; font-size: 15px; outline: none; background: transparent; margin-bottom: 20px; text-align: center; color: #333; }
+        .conv-modal-text { text-align: center; color: #888; margin: 15px 0; font-size: 14px; }
+
+        /* ================= FITUR: CALCULATOR ================= */
+        .calc-container { display: flex; flex-direction: column; height: 100%; background: var(--primary); }
+        .calc-header { display: flex; justify-content: space-between; align-items: center; padding: 15px 20px; color: white; }
+        .calc-header span.material-icons-outlined { cursor: pointer; }
+        .calc-tabs { display: flex; gap: 15px; }
+        .calc-tab { font-size: 13px; font-weight: 600; opacity: 0.6; cursor: pointer; text-transform: uppercase; }
+        .calc-tab.active { opacity: 1; }
+        
+        .calc-display { flex: 1; display: flex; align-items: flex-end; justify-content: flex-end; padding: 20px; color: white; font-size: 50px; font-weight: 300; min-height: 150px;}
+        
+        .calc-vul-row { display: flex; background: white; }
+        .calc-vul-btn { flex: 1; padding: 20px; font-size: 18px; font-weight: bold; border: none; background: white; cursor: pointer; }
+        .calc-vul-btn.vul { color: var(--red); border-right: 1px solid #eee; }
+        .calc-vul-btn.nonvul { color: var(--primary); }
+        
+        .calc-keypad { display: grid; grid-template-columns: repeat(4, 1fr); background: white; border-top: 1px solid #eee; }
+        .calc-key { padding: 20px 10px; font-size: 22px; font-weight: 500; border: 1px solid #f0f0f0; background: white; cursor: pointer; display: flex; justify-content: center; align-items: center; }
+        .calc-key:active { background: #f5f5f5; }
+        .calc-key.suit { font-size: 28px; }
+        .suit-club { color: #333; } .suit-diamond { color: #FFA000; } .suit-heart { color: var(--red); } .suit-spade { color: #1976D2; }
+        .calc-key.nt { font-size: 18px; font-weight: bold; }
+
+        /* ================= FITUR: BIDDING SETUP ================= */
+        .bidding-setup { display: flex; flex-direction: column; height: 100%; background: var(--primary-dark); color: white; padding: 20px; align-items: center; justify-content: center; }
+        .setup-title { font-size: 20px; margin-bottom: 15px; }
+        .board-counter { display: flex; align-items: center; gap: 20px; margin-bottom: 30px; }
+        .board-counter button { width: 35px; height: 35px; border-radius: 8px; border: none; background: white; font-size: 20px; font-weight: bold; cursor: pointer; color: #333;}
+        .board-counter span { font-size: 32px; font-weight: bold; width: 40px; text-align: center;}
+        
+        .pill-group { display: flex; flex-direction: column; gap: 10px; width: 100%; max-width: 250px; margin-bottom: 30px; align-items: center;}
+        .pill-btn { width: 100%; padding: 12px; border-radius: 25px; border: none; background: #e0e0e0; color: #333; font-size: 15px; font-weight: 500; cursor: pointer; transition: 0.2s;}
+        .pill-btn.active { background: #FF8A80; color: #000; }
+        
+        .dealer-group { display: flex; gap: 10px; margin-bottom: 40px; }
+        .dealer-btn { width: 50px; height: 50px; border-radius: 8px; border: none; background: #e0e0e0; color: #333; font-size: 18px; font-weight: bold; cursor: pointer; transition: 0.2s;}
+        .dealer-btn.active { background: #FF8A80; color: #000; }
+
+        .btn-start-bidding { position: absolute; bottom: 60px; left: 0; width: 100%; background: #e0e0e0; color: #000; border: none; padding: 18px; font-size: 15px; font-weight: bold; cursor: pointer; text-align: center; }
+
+        /* ================= BOTTOM NAVIGATION ================= */
+        .bottom-nav { position: absolute; bottom: 0; width: 100%; background: white; display: flex; justify-content: space-around; padding: 10px 0 20px 0; border-top: 1px solid #eee; z-index: 100; }
+        .nav-item { text-decoration: none; display: flex; flex-direction: column; align-items: center; color: #888; font-size: 11px; gap: 4px; cursor: pointer; width: 25%; }
+        .nav-item.active { color: var(--primary); }
+        ::-webkit-scrollbar { width: 0; height: 0; }
+    </style>
+</head>
+<body>
+
+    <div class="app-container">
+        
+        <!-- ================= SCREEN: HOME ================= -->
+        <section id="screen-home" class="screen active">
+            <header class="app-header">
+                <div class="header-top">
+                    <h1>Bridge Pocket</h1>
+                    <div class="header-icons">
+                        <span class="material-icons-outlined">notifications</span>
+                        <!-- Tombol Chat diarahkan ke screen-chats -->
+                        <span class="material-icons-outlined" onclick="navigateTo('screen-chats')">chat</span>
+                    </div>
+                </div>
+                <div class="header-bottom"><p>Hi, testing</p><span>v1.6.10</span></div>
+            </header>
+            <main class="content">
+                <div class="quick-menu">
+                    <div class="menu-item" onclick="navigateTo('screen-bidding-setup')"><div class="icon-box"><span class="material-icons-outlined">style</span></div><p>Bidding Box</p></div>
+                    <div class="menu-item" onclick="navigateTo('screen-calculator')"><div class="icon-box"><span class="material-icons-outlined">calculate</span></div><p>Calculator</p></div>
+                    <div class="menu-item" onclick="navigateTo('screen-convention')"><div class="icon-box"><span class="material-icons-outlined">menu_book</span></div><p>Convention</p></div>
+                </div>
+                
+                <div class="post-input"><div class="avatar"><span class="material-icons-outlined">person</span></div><input type="text" placeholder="What's on your mind?"></div>
+                
+                <div class="post-actions">
+                    <span class="action-btn" onclick="alert('Buka Galeri Foto')"><span class="material-icons-outlined" style="color:orange">image</span> Photo</span>
+                    <span class="action-btn" onclick="alert('Bagikan ke Sosial Media')"><span class="material-icons-outlined" style="color:blue">share</span> Distribution</span>
+                    <span class="action-btn" onclick="alert('Buat Postingan Bidding')"><span class="material-icons-outlined" style="color:green">gavel</span> Bidding</span>
+                </div>
+
+                <div class="feed-post">
+                    <div class="post-header"><div class="user-info"><div class="avatar" style="background-image: url('https://i.pravatar.cc/100?img=11');"></div><div><h3>agus supriyo</h3><p>@gussas75 · October 18, 2026</p></div></div><span class="material-icons-outlined">bookmark_border</span></div>
+                    <div class="post-image"><img src="https://images.unsplash.com/photo-1517457373958-b7bdd4587205?q=80&w=1000&auto=format&fit=crop"></div>
+                </div>
+            </main>
+        </section>
+
+        <!-- ================= SCREEN: CHATS (BARU) ================= -->
+        <section id="screen-chats" class="screen">
+            <header class="app-header header-flat">
+                <div class="header-back header-top" style="margin-bottom: 0;">
+                    <span class="material-icons-outlined" onclick="navigateTo('screen-home')">arrow_back</span>
+                    <h1>Chats</h1>
+                    <span></span>
+                </div>
+            </header>
+            <main class="content bg-white no-pad">
+                <!-- Halaman Kosong -->
+            </main>
+            <div class="fab" onclick="alert('Buat Chat Baru')"><span class="material-icons-outlined">add</span></div>
+        </section>
+
+        <!-- ================= SCREEN: DISCOVER (TELUSURI) ================= -->
+        <section id="screen-discover" class="screen">
+            <header class="app-header header-flat">
+                <div class="header-back header-top" style="margin-bottom: 0; gap: 10px;">
+                    <span class="material-icons-outlined" onclick="navigateTo('screen-home')">arrow_back</span>
+                    <span class="material-icons-outlined">search</span>
+                    <input type="text" class="search-header-input" placeholder="Telusuri...">
+                </div>
+            </header>
+            <main class="content bg-white no-pad">
+                <!-- Halaman Kosong -->
+            </main>
+        </section>
+
+        <!-- ================= SCREEN: CALCULATOR ================= -->
+        <section id="screen-calculator" class="screen">
+            <div class="calc-container">
+                <div class="calc-header">
+                    <span class="material-icons-outlined" onclick="navigateTo('screen-home')">arrow_back</span>
+                    <h1 style="font-size: 18px;">Calculator</h1>
+                    <div class="calc-tabs">
+                        <span class="calc-tab active">SCORE</span>
+                        <span class="calc-tab">IMP</span>
+                        <span class="calc-tab">VP</span>
+                    </div>
+                </div>
+                <div class="calc-display" id="calc-display">0</div>
+                
+                <div class="calc-vul-row">
+                    <button class="calc-vul-btn vul" onclick="alert('Mode Vulnerable')">VUL</button>
+                    <button class="calc-vul-btn nonvul" onclick="alert('Mode Non-Vulnerable')">NON VUL</button>
+                </div>
+                
+                <div class="calc-keypad">
+                    <button class="calc-key" onclick="calcInput('1')">1</button>
+                    <button class="calc-key" onclick="calcInput('2')">2</button>
+                    <button class="calc-key" onclick="calcInput('3')">3</button>
+                    <button class="calc-key" onclick="calcInput('4')">4</button>
+                    <button class="calc-key" onclick="calcInput('5')">5</button>
+                    <button class="calc-key" onclick="calcInput('6')">6</button>
+                    <button class="calc-key" onclick="calcInput('7')">7</button>
+                    <button class="calc-key nt" onclick="calcInput('NT')">NT</button>
+                    
+                    <button class="calc-key suit suit-club" onclick="calcInput('♣')">♣</button>
+                    <button class="calc-key suit suit-diamond" onclick="calcInput('♦')">♦</button>
+                    <button class="calc-key suit suit-heart" onclick="calcInput('♥')">♥</button>
+                    <button class="calc-key suit suit-spade" onclick="calcInput('♠')">♠</button>
+                </div>
+            </div>
+        </section>
+
+        <!-- ================= SCREEN: BIDDING SETUP ================= -->
+        <section id="screen-bidding-setup" class="screen">
+            <div class="bidding-setup">
+                <div class="setup-title">Board</div>
+                <div class="board-counter">
+                    <button onclick="changeBoard(-1)">-</button>
+                    <span id="board-num">1</span>
+                    <button onclick="changeBoard(1)">+</button>
+                </div>
+
+                <div class="setup-title">Vulnerability</div>
+                <div class="pill-group" id="vul-group">
+                    <button class="pill-btn active" onclick="selectPill(this)">None</button>
+                    <button class="pill-btn" onclick="selectPill(this)">North-South</button>
+                    <button class="pill-btn" onclick="selectPill(this)">East-West</button>
+                    <button class="pill-btn" onclick="selectPill(this)">All</button>
+                </div>
+
+                <div class="setup-title">Dealer</div>
+                <div class="dealer-group" id="dealer-group">
+                    <button class="dealer-btn" onclick="selectDealer(this)">W</button>
+                    <button class="dealer-btn active" onclick="selectDealer(this)">N</button>
+                    <button class="dealer-btn" onclick="selectDealer(this)">E</button>
+                    <button class="dealer-btn" onclick="selectDealer(this)">S</button>
+                </div>
+            </div>
+            <button class="btn-start-bidding" onclick="alert('Memulai Bidding...'); navigateTo('screen-home');">START BIDDING</button>
+        </section>
+
+        <!-- ================= SCREEN: CONVENTION ================= -->
+        <section id="screen-convention" class="screen">
+            <header class="app-header"><div class="header-back header-top"><span class="material-icons-outlined" onclick="navigateTo('screen-home')">arrow_back</span><h1>Convention</h1><span></span></div></header>
+            <main class="content bg-white no-pad" id="conv-content">
+                <div class="conv-empty-state">
+                    Try to add 'SAYC Convention'<br>Click '+', then add 'sayc' to convention Id,<br>click Add, and enjoy SAYC convention
+                </div>
+            </main>
+            <div class="fab" onclick="openModal('modal-add-convention')"><span class="material-icons-outlined">add</span></div>
+        </section>
+
+        <!-- ================= SCREEN: TOURNAMENT ================= -->
+        <section id="screen-tournament" class="screen">
+            <header class="app-header">
+                <div class="header-top"><h1>Tournaments</h1><div class="header-icons"><span class="material-icons-outlined">help_outline</span><span class="material-icons-outlined">search</span></div></div>
+                <div class="tab-menu"><div class="tab active" onclick="switchTab(this)">ON STREAM</div><div class="tab" onclick="switchTab(this)">JOINED</div></div>
+            </header>
+            <main class="content" id="tournament-list">
+                <div class="filter-chips"><span class="chip active" onclick="switchChip(this)">Ongoing</span><span class="chip" onclick="switchChip(this)">Upcoming</span><span class="chip" onclick="switchChip(this)">Finished</span></div>
+                <div class="search-bar"><span class="material-icons-outlined" style="color:#888">search</span><input type="text" placeholder="Search..."></div>
+                <div class="tournament-card" onclick="navigateTo('screen-detail')"><div class="card-content"><h3>PORPROV JATENG 2026 FINAL</h3><p>Team | 2026/10/27</p></div><div class="card-badges"><span class="badge province">Province</span><span class="badge round">Round 2</span></div></div>
+                <div class="tournament-card" onclick="navigateTo('screen-detail')"><div class="card-content"><h3>LIGA FTBC seri 2 junior</h3><p>Pair | 2026/10/04</p></div><div class="card-badges"><span class="badge local">Local</span><span class="badge round">Round 5</span></div></div>
+            </main>
+            <div class="fab" onclick="openModal('modal-tournament-options')"><span class="material-icons-outlined">add</span></div>
+        </section>
+
+        <!-- ================= SCREEN: CREATE TOURNAMENT ================= -->
+        <section id="screen-create-tour" class="screen">
+            <header class="app-header"><div class="header-back header-top"><span class="material-icons-outlined" onclick="navigateTo('screen-tournament')">arrow_back</span><h1>Create Tournament</h1><span></span></div></header>
+            <main class="content" style="padding-bottom: 80px;">
+                <div class="form-group"><label>Tournament's ID</label><input type="text" id="input-tour-id"></div>
+                <div class="form-group"><label>Tournament's Name</label><input type="text" id="input-tour-name"></div>
+                <div class="form-group"><label>Date</label><input type="date" id="input-tour-date" value="2026-10-27"></div>
+                <div class="form-group"><label>Level</label><select id="input-tour-level"><option>Local</option><option>Province</option><option>National</option></select></div>
+                <div class="form-group"><label>Category</label><select id="input-tour-cat"><option>Team</option><option>Pair</option></select></div>
+                <button class="btn-submit" style="width:100%; background:var(--primary); color:white; border:none; padding:15px; border-radius:8px;" onclick="createTournament()">CREATE TOURNAMENT</button>
+            </main>
+        </section>
+
+        <!-- ================= SCREEN: DETAIL TOURNAMENT ================= -->
+        <section id="screen-detail" class="screen">
+            <header class="app-header"><div class="header-back header-top"><span class="material-icons-outlined" onclick="navigateTo('screen-tournament')">arrow_back</span><h1>LIGA FTBC seri 2 junior</h1><span class="material-icons-outlined">notifications</span></div></header>
+            <main class="content">
+                <div class="detail-info-card">
+                    <div class="info-text"><p><strong>ID :</strong> tarisa</p><p><strong>Date :</strong> 2026/10/04</p><p><strong>Category :</strong> Pair</p><p><strong>Level :</strong> Local</p></div>
+                    <div class="info-stats"><div class="stat-box"><h2 id="detail-pair-count">3</h2><p>Pairs</p></div><div class="stat-box"><h2>5/5</h2><p>Round</p></div></div>
+                </div>
+                <div class="grid-buttons">
+                    <button class="grid-btn" onclick="navigateTo('screen-pairs')">Pairs</button>
+                    <button class="grid-btn" onclick="navigateTo('screen-movement')">Movement</button>
+                    <button class="grid-btn" onclick="navigateTo('screen-score')">Score</button>
+                    <button class="grid-btn" onclick="navigateTo('screen-rank')">Rank</button>
+                    <button class="grid-btn" onclick="navigateTo('screen-schedule')">Schedule</button>
+                    <button class="grid-btn" onclick="navigateTo('screen-devices')">Table Devices</button>
+                    <button class="grid-btn" onclick="navigateTo('screen-monitor')">Table Monitor</button>
+                    <button class="grid-btn" onclick="navigateTo('screen-directors')">Directors</button>
+                    <button class="grid-btn" onclick="navigateTo('screen-setting')">Setting</button>
+                </div>
+            </main>
+        </section>
+
+        <!-- ================= SCREEN: MOVEMENT ================= -->
+        <section id="screen-movement" class="screen">
+            <header class="app-header"><div class="header-back header-top"><span class="material-icons-outlined" onclick="navigateTo('screen-detail')">arrow_back</span><h1>Movement</h1><span></span></div><div class="tab-menu"><div class="tab" onclick="switchTab(this)">ROUND 1</div><div class="tab active" onclick="switchTab(this)">ROUND 5</div></div></header>
+            <main class="content bg-white"><div class="table-scroll"><table><thead><tr><th>Table</th><th>NS</th><th>EW</th><th>Board</th><th>Next NS</th><th>Next EW</th></tr></thead><tbody id="movement-tbody"><tr><td><span class="highlight">1</span></td><td>3</td><td>5</td><td>13 - 15</td><td><div style="background:#eee; padding:5px; border-radius:4px;">&nbsp;</div></td><td><div style="background:#eee; padding:5px; border-radius:4px;">&nbsp;</div></td></tr></tbody></table></div></main>
+            <div class="fab" onclick="openModal('modal-add-movement')"><span class="material-icons-outlined">add</span></div>
+        </section>
+
+        <!-- ================= SCREEN: SCORE ================= -->
+        <section id="screen-score" class="screen">
+            <header class="app-header"><div class="header-back header-top"><span class="material-icons-outlined" onclick="navigateTo('screen-detail')">arrow_back</span><h1>Score</h1><span></span></div><div class="tab-menu"><div class="tab active" onclick="switchTab(this)">ROUND 1</div></div></header>
+            <main class="content bg-white"><div class="table-scroll"><table><thead><tr><th>NS</th><th>EW</th><th>Contract</th><th>Score</th><th>NS</th><th>EW</th></tr></thead><tbody id="score-tbody"><tr><td><span class="highlight">3</span></td><td>4</td><td>N 4S + 2</td><td><span class="score-bg">+480</span></td><td>7</td><td>-7</td></tr></tbody></table></div></main>
+            <div class="fab" onclick="openModal('modal-add-score')"><span class="material-icons-outlined">add</span></div>
+        </section>
+
+        <!-- ================= SCREEN: PAIRS ================= -->
+        <section id="screen-pairs" class="screen">
+            <header class="app-header"><div class="header-back header-top"><span class="material-icons-outlined" onclick="navigateTo('screen-detail')">arrow_back</span><h1>Pairs (<span id="pairs-header-count">3</span>)</h1><span class="material-icons-outlined">sort</span></div></header>
+            <main class="content no-pad" id="pairs-list-container">
+                <div class="list-item"><div class="list-item-left"><div class="circle-num">1</div><div class="list-item-text"><h4>Imam Septian Siregar</h4><p>Aurel</p></div></div></div>
+                <div class="list-item"><div class="list-item-left"><div class="circle-num">2</div><div class="list-item-text"><h4>Der</h4><p>Risky</p></div></div></div>
+                <div class="list-item"><div class="list-item-left"><div class="circle-num">3</div><div class="list-item-text"><h4>Muha</h4><p>Ikbal</p></div></div></div>
+            </main>
+            <div class="fab" onclick="openModal('modal-add-pair')"><span class="material-icons-outlined">add</span></div>
+        </section>
+
+        <!-- ================= SCREEN: SCHEDULE ================= -->
+        <section id="screen-schedule" class="screen">
+            <header class="app-header"><div class="header-back header-top"><span class="material-icons-outlined" onclick="navigateTo('screen-detail')">arrow_back</span><h1>Schedule</h1><span></span></div></header>
+            <main class="content no-pad" id="schedule-list-container">
+                <div class="list-item"><div class="list-item-left"><div class="circle-num" style="background:#e0e0e0; color:#333">27</div><div class="list-item-text"><h4>Opening Ceremony</h4><p>20:22 - 20:22 | Ballroom</p></div></div></div>
+            </main>
+            <div class="fab" onclick="openModal('modal-add-schedule')"><span class="material-icons-outlined">add</span></div>
+        </section>
+
+        <!-- ================= SCREEN: DIRECTORS ================= -->
+        <section id="screen-directors" class="screen">
+            <header class="app-header"><div class="header-back header-top"><span class="material-icons-outlined" onclick="navigateTo('screen-detail')">arrow_back</span><h1>Directors</h1><span></span></div></header>
+            <main class="content no-pad" id="directors-list-container">
+                <div class="list-item"><div class="list-item-text"><h4>Asih Nugroho (koetils)</h4></div><span class="status-badge">Admin</span></div>
+            </main>
+            <div class="fab" onclick="openModal('modal-add-director')"><span class="material-icons-outlined">add</span></div>
+        </section>
+
+        <!-- ================= SCREEN: RANK ================= -->
+        <section id="screen-rank" class="screen">
+            <header class="app-header"><div class="header-back header-top"><span class="material-icons-outlined" onclick="navigateTo('screen-detail')">arrow_back</span><h1>Rank</h1><span></span></div><div class="tab-menu"><div class="tab active" onclick="switchTab(this)">ROUND 5</div></div></header>
+            <main class="content bg-white"><div class="table-scroll"><table><thead><tr><th>Rank</th><th>Num</th><th>Pair Name</th><th>VPs</th><th>Quo</th></tr></thead><tbody><tr><td><span class="highlight">1</span></td><td>3</td><td>- Muha...ditya<br>- Ikbal</td><td class="rank-vp">70,77 <br><span class="text-green" style="font-size:11px;">(+15,99)</span></td><td class="rank-quo">6,1429 <br><span class="text-green" style="font-size:11px;">(+11)</span></td></tr></tbody></table></div></main>
+        </section>
+
+        <!-- ================= SCREEN: DEVICES ================= -->
+        <section id="screen-devices" class="screen">
+            <header class="app-header"><div class="header-back header-top"><span class="material-icons-outlined" onclick="navigateTo('screen-detail')">arrow_back</span><h1>Table Devices</h1><span></span></div></header>
+            <main class="content no-pad"><div class="list-item"><div class="list-item-left"><div class="circle-num">1</div><div class="list-item-text"><h4>No Device Connected</h4><p>Scan Device QR Code</p></div></div><span class="material-icons-outlined" style="color:#888">qr_code_scanner</span></div></main>
+        </section>
+
+        <!-- ================= SCREEN: MONITOR ================= -->
+        <section id="screen-monitor" class="screen">
+            <header class="app-header"><div class="header-back header-top"><span class="material-icons-outlined" onclick="navigateTo('screen-detail')">arrow_back</span><h1>Table Monitor</h1><span></span></div></header>
+            <main class="content no-pad"><div class="list-item"><div class="list-item-left"><div class="circle-num">1</div><div class="list-item-text"><h4>Ended Round 5</h4><p>Board Completed</p></div></div><span class="status-badge">3/3</span></div></main>
+        </section>
+
+        <!-- ================= SCREEN: SETTING ================= -->
+        <section id="screen-setting" class="screen">
+            <header class="app-header"><div class="header-back header-top"><span class="material-icons-outlined" onclick="navigateTo('screen-detail')">arrow_back</span><h1>Setting</h1><span></span></div></header>
+            <main class="content bg-white" style="padding: 15px;">
+                <h4 style="color:var(--primary); font-size:13px; margin-bottom:10px;">Tournament Settings</h4>
+                <div class="setting-item"><div class="setting-text"><h4>Show on Stream</h4><p>This tournament can be seen on the stream</p></div><label class="switch"><input type="checkbox" checked><span class="slider"></span></label></div>
+                <div class="setting-item"><div class="setting-text"><h4>Show Matchpoints</h4><p>Players allowed to look the Matchpoints</p></div><label class="switch"><input type="checkbox" checked><span class="slider"></span></label></div>
+                <div class="setting-item"><div class="setting-text"><h4>Show Rank</h4><p>Players allowed to look the Rank</p></div><label class="switch"><input type="checkbox" checked><span class="slider"></span></label></div>
+                <div class="setting-item"><div class="setting-text"><h4>Mini Bridge</h4><p>Tournament is not use mini bridge calculation</p></div><label class="switch"><input type="checkbox"><span class="slider"></span></label></div>
+                <h4 style="color:var(--primary); font-size:13px; margin:20px 0 10px 0;">Other</h4>
+                <div class="setting-item" onclick="openModal('modal-recalculate')" style="border:none; padding-bottom:0;"><div class="setting-text"><h4>Recalculate Tournament</h4><p>Recalculate all scores with scoring system specified</p></div></div>
+                <div class="setting-item" onclick="openModal('modal-duplicate-confirm')" style="border:none; padding-bottom:0;"><div class="setting-text"><h4>Duplicate Tournament</h4><p>All score, and movement will be duplicated in a new tournament</p></div></div>
+                <div class="setting-item" onclick="openModal('modal-restart-confirm')" style="border:none; padding-bottom:0;"><div class="setting-text"><h4>Restart Tournament</h4><p>All score, movement, and settings will be reset</p></div></div>
+                <div class="setting-item" onclick="openModal('modal-delete-confirm')" style="border:none;"><div class="setting-text"><h4>Delete Tournament</h4></div></div>
+            </main>
+        </section>
+
+        <!-- ================= SCREEN: PROFILE ================= -->
+        <section id="screen-profile" class="screen">
+            <header class="app-header profile-header" style="border-radius: 0 0 50% 50% / 20px; padding-bottom: 60px;"><div class="header-top"><h1>testing</h1><span class="material-icons-outlined">more_vert</span></div></header>
+            <main class="content" style="padding:0;"><div style="text-align: center; margin-top: -60px; background: white; padding: 20px; border-radius: 20px 20px 0 0; min-height: 500px;">
+                <div style="width: 100px; height: 100px; background: var(--primary); border: 4px solid white; border-radius: 50%; display: flex; justify-content: center; align-items: center; margin: 0 auto 15px auto; color: white;"><span class="material-icons-outlined" style="font-size: 60px;">person</span></div>
+                <h2 style="font-size: 20px;">testing</h2><p style="color: #888; margin-bottom: 15px;">@testing</p><p style="font-size: 14px; margin-bottom: 20px;">Put your bio here</p>
+                <div style="display: flex; justify-content: center; align-items: center; gap: 20px; margin-bottom: 25px;"><span class="material-icons-outlined" style="color:var(--primary)">settings</span><button onclick="navigateTo('screen-edit-profile')" style="background: var(--primary); color: white; border: none; padding: 10px 25px; border-radius: 8px; font-weight: bold; font-size: 13px; cursor:pointer;">EDIT PROFILE</button><span class="material-icons-outlined" style="color:var(--primary)">bookmark_border</span></div>
+                <div style="display: flex; justify-content: space-around; padding-top: 20px; border-top: 1px solid #eee;"><div><h3>0</h3><p style="font-size: 12px; color: #666;">Posts</p></div><div><h3>0</h3><p style="font-size: 12px; color: #666;">Followers</p></div><div><h3>0</h3><p style="font-size: 12px; color: #666;">Following</p></div></div>
+            </div></main>
+        </section>
+
+        <!-- ================= SCREEN: EDIT PROFILE ================= -->
+        <section id="screen-edit-profile" class="screen">
+            <header class="app-header"><div class="header-back header-top"><span class="material-icons-outlined" onclick="navigateTo('screen-profile')">arrow_back</span><h1>Edit Profile</h1><span></span></div></header>
+            <main class="content bg-white" style="padding-bottom: 130px;">
+                <div class="form-group"><label>User ID</label><input type="text" value="testing"></div>
+                <div class="form-group"><label>Full Name</label><input type="text" value="testing"></div>
+                <div class="form-group"><label>Date of Birth</label><div class="input-icon-wrapper"><input type="date" value="2026-10-27"><span class="material-icons-outlined">calendar_today</span></div></div>
+                <div class="form-group"><label>Country</label><select><option>Afghanistan</option><option>Indonesia</option><option>Malaysia</option></select></div>
+                <div class="form-group"><label>Email</label><input type="email" value="alif.irsyam.2@gmail.com" style="color: #888;"></div>
+            </main>
+            <div class="fixed-bottom-btn"><button class="btn-submit-fixed" onclick="alert('Profil Berhasil Diperbarui!'); navigateTo('screen-profile');">SAVE CHANGES</button></div>
+        </section>
+
+        <!-- ================= MODALS ================= -->
+        <div id="modal-overlay" class="modal-overlay" onclick="closeAllModals()"></div>
+
+        <div id="modal-tournament-options" class="modal">
+            <button class="modal-btn" onclick="closeAllModals(); navigateTo('screen-create-tour');">CREATE TOURNAMENT</button>
+            <button class="modal-btn-outline" onclick="closeAllModals(); openModal('modal-merge-tour');">MERGE TOURNAMENT</button>
+        </div>
+        <div id="modal-merge-tour" class="modal">
+            <h3 class="modal-title">Merge Tournament</h3>
+            <div class="form-group"><label>New Tournament ID</label><input type="text"></div>
+            <div class="form-group"><label>New Tournament Name</label><input type="text"></div>
+            <button class="modal-btn" onclick="alert('Turnamen Digabung!'); closeAllModals();">MERGE TOURNAMENT</button>
+        </div>
+
+        <div id="modal-add-pair" class="modal">
+            <h3 class="modal-title">Add Pair</h3>
+            <div class="pair-counter"><span>Pair Number</span><div style="display:flex; align-items:center; gap:10px;"><button class="counter-btn">-</button><span class="counter-val" id="pair-num-input">4</span><button class="counter-btn">+</button></div></div>
+            <div class="form-group"><label>Name 1</label><input type="text" id="pair-name-1"></div>
+            <div class="form-group"><label>Name 2</label><input type="text" id="pair-name-2"></div>
+            <div class="form-group"><label>From</label><input type="text" id="pair-from"></div>
+            <button class="modal-btn" style="width: auto; float: right;" onclick="addNewPair()">ADD</button>
+            <div style="clear:both;"></div>
+        </div>
+
+        <div id="modal-add-schedule" class="modal">
+            <h3 class="modal-title">Add Schedule</h3>
+            <div class="form-group"><label>Date</label><input type="date" id="sch-date" value="2026-10-27"></div>
+            <div class="form-group"><label>Time Start</label><input type="time" id="sch-time-start" value="20:22"></div>
+            <div class="form-group"><label>Time End</label><input type="time" id="sch-time-end" value="20:22"></div>
+            <div class="form-group"><label>Title</label><input type="text" id="sch-title" placeholder="Event Title"></div>
+            <div class="form-group"><label>Description</label><input type="text" id="sch-desc" placeholder="Description"></div>
+            <button class="modal-btn" style="width: auto; float: right;" onclick="addNewSchedule()">ADD</button>
+            <div style="clear:both;"></div>
+        </div>
+
+        <div id="modal-add-director" class="modal">
+            <h3 class="modal-title">Add Director</h3>
+            <div class="form-group"><label>User ID</label><input type="text" id="dir-user-id" placeholder="@ User ID Bridge Pocket"></div>
+            <button class="modal-btn" style="width: auto; float: right;" onclick="addNewDirector()">ADD</button>
+            <div style="clear:both;"></div>
+        </div>
+
+        <div id="modal-add-movement" class="modal">
+            <h3 class="modal-title">Add Movement</h3>
+            <div class="form-group"><label>Table Number</label><input type="number" id="mov-table" placeholder="e.g. 1"></div>
+            <div class="form-group"><label>NS (North-South)</label><input type="number" id="mov-ns" placeholder="e.g. 3"></div>
+            <div class="form-group"><label>EW (East-West)</label><input type="number" id="mov-ew" placeholder="e.g. 5"></div>
+            <div class="form-group"><label>Board</label><input type="text" id="mov-board" placeholder="e.g. 13 - 15"></div>
+            <button class="modal-btn" style="width: auto; float: right;" onclick="addNewMovement()">ADD</button>
+            <div style="clear:both;"></div>
+        </div>
+
+        <div id="modal-add-score" class="modal">
+            <h3 class="modal-title">Add Score</h3>
+            <div class="form-group"><label>NS</label><input type="number" id="score-ns" placeholder="e.g. 3"></div>
+            <div class="form-group"><label>EW</label><input type="number" id="score-ew" placeholder="e.g. 4"></div>
+            <div class="form-group"><label>Contract</label><input type="text" id="score-contract" placeholder="e.g. N 4S + 2"></div>
+            <div class="form-group"><label>Score</label><input type="text" id="score-val" placeholder="e.g. +480"></div>
+            <button class="modal-btn" style="width: auto; float: right;" onclick="addNewScore()">ADD</button>
+            <div style="clear:both;"></div>
+        </div>
+
+        <!-- Modal: Convention -->
+        <div id="modal-add-convention" class="modal">
+            <input type="text" id="conv-id-input" class="conv-modal-input" placeholder="Enter Convention ID">
+            <button class="modal-btn" onclick="addConvention()">ADD</button>
+            <p class="conv-modal-text">or</p>
+            <button class="modal-btn" onclick="alert('Fitur Create New akan membuka form baru'); closeAllModals();">CREATE NEW</button>
+        </div>
+
+        <!-- Modal: Settings Dialogs -->
+        <div id="modal-delete-confirm" class="modal dialog-modal">
+            <h3 class="dialog-title">Delete this Tournament?</h3>
+            <p class="dialog-text">Are you sure you want to delete this tournament?</p>
+            <div class="dialog-actions">
+                <button class="dialog-btn cancel" onclick="closeAllModals()">CANCEL</button>
+                <button class="dialog-btn confirm" onclick="alert('Turnamen berhasil dihapus!'); closeAllModals(); navigateTo('screen-tournament');">DELETE</button>
+            </div>
+        </div>
+        <div id="modal-restart-confirm" class="modal dialog-modal">
+            <h3 class="dialog-title">Restart the Tournament?</h3>
+            <p class="dialog-text">All score, movement, and settings will be reset</p>
+            <div class="dialog-actions">
+                <button class="dialog-btn cancel" onclick="closeAllModals()">CANCEL</button>
+                <button class="dialog-btn confirm" onclick="alert('Turnamen berhasil di-restart!'); closeAllModals();">RESTART</button>
+            </div>
+        </div>
+        <div id="modal-duplicate-confirm" class="modal dialog-modal">
+            <h3 class="dialog-title">Duplicate the Tournament?</h3>
+            <p class="dialog-text">All score, and movement will be duplicated in a new tournament</p>
+            <div class="dialog-actions">
+                <button class="dialog-btn cancel" onclick="closeAllModals()">CANCEL</button>
+                <button class="dialog-btn confirm" onclick="alert('Turnamen berhasil diduplikasi!'); closeAllModals();">DUPLICATE</button>
+            </div>
+        </div>
+        <div id="modal-recalculate" class="modal">
+            <h3 class="modal-title">Recalculate Tournament</h3>
+            <div class="form-group" style="margin-top: 15px;">
+                <label>Scoring</label>
+                <select id="recalc-scoring">
+                    <option>Matchpoints</option>
+                    <option>IMPs</option>
+                    <option>VPs</option>
+                </select>
+            </div>
+            <button class="modal-btn" style="float: right;" onclick="alert('Menghitung ulang skor dengan sistem ' + document.getElementById('recalc-scoring').value); closeAllModals();">SUBMIT</button>
+            <div style="clear:both;"></div>
+        </div>
+
+        <!-- ================= BOTTOM NAVIGATION ================= -->
+        <nav class="bottom-nav">
+            <div class="nav-item active" onclick="navigateTo('screen-home', this)"><span class="material-icons-outlined">home</span><span>Home</span></div>
+            <div class="nav-item" onclick="navigateTo('screen-tournament', this)"><span class="material-icons-outlined">emoji_events</span><span>Tournament</span></div>
+            <div class="nav-item" onclick="navigateTo('screen-discover', this)"><span class="material-icons-outlined">qr_code_scanner</span><span>Discover</span></div>
+            <div class="nav-item" onclick="navigateTo('screen-profile', this)"><span class="material-icons-outlined">person</span><span>Profile</span></div>
+        </nav>
+    </div>
+
+    <!-- ================= JAVASCRIPT LOGIC ================= -->
+    <script>
+        // 1. Navigasi Halaman
+        function navigateTo(screenId, navElement = null) {
+            document.querySelectorAll('.screen').forEach(screen => screen.classList.remove('active'));
+            const targetScreen = document.getElementById(screenId);
+            if(targetScreen) targetScreen.classList.add('active');
+
+            const navItems = document.querySelectorAll('.nav-item');
+            if (navElement) {
+                navItems.forEach(item => item.classList.remove('active'));
+                navElement.classList.add('active');
+            } else {
+                navItems.forEach(item => {
+                    item.classList.remove('active');
+                    const onclickAttr = item.getAttribute('onclick');
+                    if (onclickAttr && onclickAttr.includes(`'${screenId}'`)) item.classList.add('active');
+                });
+            }
+            closeAllModals();
+        }
+
+        // 2. Tab & Chip
+        function switchTab(element) { element.parentElement.querySelectorAll('.tab').forEach(t => t.classList.remove('active')); element.classList.add('active'); }
+        function switchChip(element) { element.parentElement.querySelectorAll('.chip').forEach(c => c.classList.remove('active')); element.classList.add('active'); }
+
+        // 3. Logika Modal
+        function openModal(modalId) { document.getElementById('modal-overlay').classList.add('active'); document.getElementById(modalId).classList.add('active'); }
+        function closeAllModals() { document.getElementById('modal-overlay').classList.remove('active'); document.querySelectorAll('.modal').forEach(m => m.classList.remove('active')); }
+
+        // 4. Logika Counter Pair
+        let currentPairNumber = 4;
+        document.querySelectorAll('.counter-btn').forEach(btn => {
+            btn.addEventListener('click', function() {
+                if (this.innerText === '+') currentPairNumber++;
+                else if (this.innerText === '-' && currentPairNumber > 1) currentPairNumber--;
+                document.getElementById('pair-num-input').innerText = currentPairNumber;
+            });
+        });
+
+        // ==========================================
+        // FITUR: TAMBAH DATA DINAMIS
+        // ==========================================
+        function addNewPair() {
+            const num = document.getElementById('pair-num-input').innerText;
+            const name1 = document.getElementById('pair-name-1').value;
+            const name2 = document.getElementById('pair-name-2').value;
+            const from = document.getElementById('pair-from').value;
+            if(!name1 || !name2) return alert("Nama Pemain 1 dan 2 harus diisi!");
+
+            const container = document.getElementById('pairs-list-container');
+            const newItem = document.createElement('div');
+            newItem.className = 'list-item';
+            newItem.innerHTML = `<div class="list-item-left"><div class="circle-num">${num}</div><div class="list-item-text"><h4>${name1}</h4><p>${name2} ${from ? '| ' + from : ''}</p></div></div>`;
+            container.appendChild(newItem);
+
+            let currentCount = parseInt(document.getElementById('pairs-header-count').innerText);
+            document.getElementById('pairs-header-count').innerText = currentCount + 1;
+            document.getElementById('detail-pair-count').innerText = currentCount + 1;
+
+            document.getElementById('pair-name-1').value = ''; document.getElementById('pair-name-2').value = ''; document.getElementById('pair-from').value = '';
+            closeAllModals(); alert("Pemain berhasil ditambahkan!");
+        }
+
+        function addNewSchedule() {
+            const date = document.getElementById('sch-date').value;
+            const timeStart = document.getElementById('sch-time-start').value;
+            const timeEnd = document.getElementById('sch-time-end').value;
+            const title = document.getElementById('sch-title').value;
+            const desc = document.getElementById('sch-desc').value;
+            if(!title) return alert("Judul Event harus diisi!");
+
+            const container = document.getElementById('schedule-list-container');
+            const newItem = document.createElement('div');
+            newItem.className = 'list-item';
+            const day = date.split('-')[2] || '00';
+            newItem.innerHTML = `<div class="list-item-left"><div class="circle-num" style="background:#e0e0e0; color:#333">${day}</div><div class="list-item-text"><h4>${title}</h4><p>${timeStart} - ${timeEnd} ${desc ? '| ' + desc : ''}</p></div></div>`;
+            container.appendChild(newItem);
+
+            document.getElementById('sch-title').value = ''; document.getElementById('sch-desc').value = '';
+            closeAllModals(); alert("Jadwal berhasil ditambahkan!");
+        }
+
+        function addNewDirector() {
+            const userId = document.getElementById('dir-user-id').value;
+            if(!userId) return alert("User ID harus diisi!");
+
+            const container = document.getElementById('directors-list-container');
+            const newItem = document.createElement('div');
+            newItem.className = 'list-item';
+            newItem.innerHTML = `<div class="list-item-text"><h4>${userId}</h4></div><span class="status-badge">Admin</span>`;
+            container.appendChild(newItem);
+
+            document.getElementById('dir-user-id').value = '';
+            closeAllModals(); alert("Director berhasil ditambahkan!");
+        }
+
+        function createTournament() {
+            const id = document.getElementById('input-tour-id').value;
+            const name = document.getElementById('input-tour-name').value;
+            const date = document.getElementById('input-tour-date').value;
+            const level = document.getElementById('input-tour-level').value;
+            const cat = document.getElementById('input-tour-cat').value;
+            if(!name || !id) return alert("ID dan Nama Turnamen harus diisi!");
+
+            const container = document.getElementById('tournament-list');
+            const newItem = document.createElement('div');
+            newItem.className = 'tournament-card'; newItem.setAttribute('onclick', "navigateTo('screen-detail')");
+            const formatDate = date.replace(/-/g, '/');
+            newItem.innerHTML = `
+                <div class="card-content"><h3>${name.toUpperCase()}</h3><p>${cat} | ${formatDate} - ${formatDate}</p><p class="time">Last updated : ${formatDate} 12:00</p></div>
+                <div class="card-badges"><span class="badge ${level.toLowerCase()}">${level}</span><span class="badge round">Round 1</span></div>
+            `;
+            const searchBar = container.querySelector('.search-bar');
+            searchBar.insertAdjacentElement('afterend', newItem);
+            document.getElementById('input-tour-id').value = ''; document.getElementById('input-tour-name').value = '';
+            alert("Turnamen Berhasil Dibuat!"); navigateTo('screen-tournament');
+        }
+
+        function addNewMovement() {
+            const table = document.getElementById('mov-table').value;
+            const ns = document.getElementById('mov-ns').value;
+            const ew = document.getElementById('mov-ew').value;
+            const board = document.getElementById('mov-board').value;
+
+            if(!table || !ns || !ew || !board) return alert("Semua kolom Movement harus diisi!");
+
+            const tbody = document.getElementById('movement-tbody');
+            const tr = document.createElement('tr');
+            tr.innerHTML = `
+                <td><span class="highlight">${table}</span></td>
+                <td>${ns}</td>
+                <td>${ew}</td>
+                <td>${board}</td>
+                <td><div style="background:#eee; padding:5px; border-radius:4px;">&nbsp;</div></td>
+                <td><div style="background:#eee; padding:5px; border-radius:4px;">&nbsp;</div></td>
+            `;
+            tbody.appendChild(tr);
+
+            document.getElementById('mov-table').value = ''; document.getElementById('mov-ns').value = ''; document.getElementById('mov-ew').value = ''; document.getElementById('mov-board').value = '';
+            closeAllModals(); alert("Movement berhasil ditambahkan!");
+        }
+
+        function addNewScore() {
+            const ns = document.getElementById('score-ns').value;
+            const ew = document.getElementById('score-ew').value;
+            const contract = document.getElementById('score-contract').value;
+            const score = document.getElementById('score-val').value;
+
+            if(!ns || !ew || !contract || !score) return alert("Semua kolom Score harus diisi!");
+
+            const tbody = document.getElementById('score-tbody');
+            const tr = document.createElement('tr');
+            tr.innerHTML = `
+                <td><span class="highlight">${ns}</span></td>
+                <td>${ew}</td>
+                <td>${contract}</td>
+                <td><span class="score-bg">${score}</span></td>
+                <td>0</td>
+                <td>0</td>
+            `;
+            tbody.appendChild(tr);
+
+            document.getElementById('score-ns').value = ''; document.getElementById('score-ew').value = ''; document.getElementById('score-contract').value = ''; document.getElementById('score-val').value = '';
+            closeAllModals(); alert("Score berhasil ditambahkan!");
+        }
+
+        // ==========================================
+        // FITUR BARU: CALCULATOR
+        // ==========================================
+        let calcString = "0";
+        function calcInput(val) {
+            if(calcString === "0" && val !== "♣" && val !== "♦" && val !== "♥" && val !== "♠") {
+                calcString = val;
+            } else {
+                calcString += " " + val;
+            }
+            document.getElementById('calc-display').innerText = calcString;
+        }
+
+        // ==========================================
+        // FITUR BARU: BIDDING SETUP
+        // ==========================================
+        let boardNum = 1;
+        function changeBoard(amount) {
+            boardNum += amount;
+            if(boardNum < 1) boardNum = 1;
+            document.getElementById('board-num').innerText = boardNum;
+        }
+
+        function selectPill(btn) {
+            document.querySelectorAll('#vul-group .pill-btn').forEach(b => b.classList.remove('active'));
+            btn.classList.add('active');
+        }
+
+        function selectDealer(btn) {
+            document.querySelectorAll('#dealer-group .dealer-btn').forEach(b => b.classList.remove('active'));
+            btn.classList.add('active');
+        }
+
+        // ==========================================
+        // FITUR BARU: CONVENTION
+        // ==========================================
+        function addConvention() {
+            const id = document.getElementById('conv-id-input').value;
+            if(!id) return alert("Masukkan Convention ID!");
+            
+            const content = document.getElementById('conv-content');
+            content.innerHTML = `
+                <div class="list-item" style="margin-top:10px;">
+                    <div class="list-item-left">
+                        <div class="circle-num"><span class="material-icons-outlined">book</span></div>
+                        <div class="list-item-text">
+                            <h4>${id.toUpperCase()} Convention</h4>
+                            <p>Ready to use</p>
+                        </div>
+                    </div>
+                    <span class="material-icons-outlined" style="color:var(--primary)">check_circle</span>
+                </div>
+            `;
+            closeAllModals();
+            document.getElementById('conv-id-input').value = '';
+        }
+    </script>
+</body>
+</html>
